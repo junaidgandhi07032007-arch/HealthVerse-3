@@ -1,24 +1,45 @@
 import { useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Calendar } from "lucide-react";
-import { departments } from "../data.js";
-
-const initialForm = {
-  name: "",
-  phone: "",
-  department: departments[0].name,
-  date: "",
-};
+import { departments, doctors, findDoctor } from "../data.js";
+import { todayISO } from "../utils/helpers.js";
+import {
+  KEYS,
+  getSavedAppointments,
+  getSavedProfile,
+  saveToStorage,
+} from "../utils/storage.js";
 
 export default function AppointmentForm() {
-  const [formData, setFormData] = useState(initialForm);
+  // /book-appointment?doctor=3 pre-selects a doctor (set by "Book" buttons)
+  const [searchParams] = useSearchParams();
+  const chosenDoctor = findDoctor(searchParams.get("doctor"));
+  const profile = getSavedProfile();
+
+  const [formData, setFormData] = useState({
+    name: profile.fullName,
+    phone: profile.phone,
+    department: chosenDoctor ? chosenDoctor.dept : departments[0].name,
+    doctorId: chosenDoctor ? String(chosenDoctor.id) : "",
+    date: "",
+  });
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+
+  // doctors shown in the dropdown = only the ones in the chosen department
+  const departmentDoctors = doctors.filter((doc) => doc.dept === formData.department);
 
   // one generic handler works for every input because it reads `name`
   function handleChange(e) {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (submitted) setSubmitted(false); // reset success message on edit
+  }
+
+  // changing the department also clears the doctor choice
+  function handleDepartmentChange(e) {
+    setFormData((prev) => ({ ...prev, department: e.target.value, doctorId: "" }));
+    if (submitted) setSubmitted(false);
   }
 
   function handleSubmit(e) {
@@ -36,9 +57,25 @@ export default function AppointmentForm() {
       return;
     }
 
+    if (formData.date < todayISO()) {
+      setError("Please choose today's date or a future date.");
+      setSubmitted(false);
+      return;
+    }
+
+    // Save the request in this browser (localStorage) so it shows up under
+    // "Upcoming appointments" on My Profile. There is no backend.
+    const newAppointment = {
+      id: "APT-" + String(Date.now()).slice(-6),
+      date: formData.date,
+      doctorId: formData.doctorId ? Number(formData.doctorId) : null,
+      department: formData.department,
+      status: "Requested (Demo)",
+    };
+    saveToStorage(KEYS.appointments, [newAppointment, ...getSavedAppointments()]);
+
     setError("");
     setSubmitted(true);
-    // In a real app, this is where you'd POST formData to a backend API.
   }
 
   return (
@@ -79,11 +116,23 @@ export default function AppointmentForm() {
             <select
               name="department"
               value={formData.department}
-              onChange={handleChange}
+              onChange={handleDepartmentChange}
             >
               {departments.map((d) => (
                 <option key={d.name} value={d.name}>
                   {d.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label>
+            Doctor (optional)
+            <select name="doctorId" value={formData.doctorId} onChange={handleChange}>
+              <option value="">Any available doctor</option>
+              {departmentDoctors.map((doc) => (
+                <option key={doc.id} value={doc.id}>
+                  {doc.name} - {doc.spec}
                 </option>
               ))}
             </select>
@@ -95,20 +144,22 @@ export default function AppointmentForm() {
               type="date"
               name="date"
               value={formData.date}
+              min={todayISO()}
               onChange={handleChange}
             />
           </label>
 
-          {error && <p className="form-error">{error}</p>}
+          {error && <p className="form-error" role="alert">{error}</p>}
 
-          <button type="submit" className="btn btn-primary">
+          <button type="submit" className="btn btn-primary" disabled={submitted}>
             Confirm Appointment
           </button>
 
           {submitted && (
-            <p className="form-success">
+            <p className="form-success" role="status">
               Thanks, {formData.name}! Your appointment request for{" "}
-              {formData.department} on {formData.date} has been received.
+              {formData.department} on {formData.date} has been received.{" "}
+              <Link to="/profile" className="inline-link">View it in My Profile</Link>
             </p>
           )}
         </form>
