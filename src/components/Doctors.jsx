@@ -1,5 +1,6 @@
-import { Stethoscope } from "lucide-react";
+import { Link } from "react-router-dom";
 import { doctors } from "../data.js";
+import DoctorPhoto from "./DoctorPhoto.jsx";
 
 export default function Doctors({ activeDept }) {
   // if a department is selected, only show doctors from that department
@@ -18,13 +19,23 @@ export default function Doctors({ activeDept }) {
 
       <div className="grid grid-4">
         {visibleDoctors.map((doc) => (
-          <div key={doc.name} className="card doctor-card">
-            <div className="doctor-avatar">
-              <Stethoscope size={32} />
-            </div>
+          <div key={doc.id} className="card doctor-card">
+            <DoctorPhoto doctor={doc} />
             <h3>{doc.name}</h3>
             <p className="doctor-spec">{doc.spec}</p>
             <p className="doctor-exp">{doc.exp}</p>
+
+            <div className="doctor-actions">
+              <Link to={`/doctors/${doc.id}`} className="btn btn-outline btn-small">
+                View Profile
+              </Link>
+              <Link
+                to={`/book-appointment?doctor=${doc.id}`}
+                className="btn btn-primary btn-small"
+              >
+                Book
+              </Link>
+            </div>
           </div>
         ))}
 

@@ -1,17 +1,21 @@
 import { useState } from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Menu, X, Phone, MapPin, Ambulance } from "lucide-react";
+import { Menu, X, Phone, MapPin, Ambulance, ShoppingCart, User } from "lucide-react";
+import { useCart } from "../context/CartContext.jsx";
 
 const navLinks = [
   { label: "Home", path: "/" },
   { label: "Doctors", path: "/doctors" },
+  { label: "Medicines", path: "/medicines" },
   { label: "About", path: "/about" },
   { label: "Contact", path: "/contact" },
+  { label: "React Lab", path: "/react-lab" },
 ];
 
 export default function Navbar() {
   // isMenuOpen starts false; setIsMenuOpen flips it when the hamburger is clicked
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { cartCount } = useCart(); // number of items in the cart, for the badge
 
   return (
     <header className="navbar">
@@ -48,6 +52,18 @@ export default function Navbar() {
           ))}
         </nav>
 
+        {/* account links: profile and cart (with item count) */}
+        <div className="navbar-account">
+          <Link to="/profile" className="account-link" aria-label="My Profile">
+            <User size={22} />
+            <span className="account-label">My Profile</span>
+          </Link>
+          <Link to="/cart" className="account-link" aria-label={`Cart, ${cartCount} items`}>
+            <ShoppingCart size={22} />
+            {cartCount > 0 && <span className="cart-badge">{cartCount}</span>}
+          </Link>
+        </div>
+
         <Link to="/book-appointment" className="btn btn-primary navbar-cta">
           Book Appointment
         </Link>
@@ -70,6 +86,12 @@ export default function Navbar() {
               {link.label}
             </Link>
           ))}
+          <Link to="/profile" onClick={() => setIsMenuOpen(false)}>
+            My Profile
+          </Link>
+          <Link to="/cart" onClick={() => setIsMenuOpen(false)}>
+            Cart ({cartCount})
+          </Link>
           <Link
             to="/book-appointment"
             className="btn btn-primary"

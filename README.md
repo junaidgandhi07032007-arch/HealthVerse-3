@@ -1,47 +1,92 @@
 # HealthVerse — Smart Hospital Management (React + Vite)
 
-A basic, working React project for a hospital management website, inspired
-by Fortis Healthcare's layout, built with fundamental React concepts.
+A hospital website built with React 18, Vite, React Router v6, plain CSS and
+`lucide-react`. It is a **frontend college-project demo**: there is no backend,
+no login and no database.
 
-## What's inside
+## Features
 
-- `src/App.jsx` — top-level component, holds the shared `activeDept` state
-- `src/components/` — one file per section (Navbar, Hero, Stats, Departments,
-  Doctors, AppointmentForm, Testimonials, Footer)
-- `src/data.js` — static mock data (departments, doctors, testimonials, stats)
-- `src/index.css` — plain CSS, no framework, mobile-responsive
+- **Doctors** — photo on every card (initials circle if the image fails),
+  **View Profile** page (`/doctors/:id`) with qualifications, fee, availability
+  and bio, and a **Book** button that pre-selects the doctor in the booking form.
+- **Book Appointment** — now saves the request in this browser so it shows up
+  under *Upcoming Appointments* in My Profile.
+- **My Profile** (`/profile`) — tabs: Overview, My Details (editable form with
+  validation), Upcoming / Past Appointments, Recent Check-up (with a sample trend
+  table), Health Records (with a **View Details** popup), Prescriptions and
+  Medicine Orders. Lists are shown newest first.
+- **Medicines** (`/medicines`) — search (with Search button), category filter,
+  price sorting, Reset, and Add to Cart. Prescription products are clearly marked.
+- **Cart** (`/cart`) — change quantity (never below 1), remove items, totals,
+  prescription choice for prescription items, and a simulated checkout with an
+  editable delivery address.
+- Orders get an order number and a status: `Placed (Demo)`, or
+  `Prescription Pending` if any prescription item is in the order. Nothing is
+  ever marked "approved".
 
-## Concepts demonstrated
+## Project structure
 
-- `useState` — mobile menu toggle, appointment form fields, department filter
-- Lifting state up — `activeDept` lives in `App.jsx` and is shared between
-  `Departments` (sets it) and `Doctors` (reads it) via props
-- Controlled forms — the appointment form reads/writes state and validates
-  before "submitting" (no backend — logs to state only)
-- Conditional rendering (`&&`) — mobile menu, form error/success messages,
-  empty state when a department filter matches no doctors
-- `.map()` — every list (departments, doctors, testimonials, stats) is
-  rendered from a plain JS array
+```
+src/
+  App.jsx                 routes + CartProvider
+  data.js                 doctors, demo records, prescriptions, medicines
+  utils/storage.js        safe localStorage helpers (try/catch + defaults)
+  utils/helpers.js        date and price helpers
+  context/CartContext.jsx cart + orders shared by Navbar, Medicines, Cart, Profile
+  components/             Navbar, Doctors, DoctorPhoto, Modal, ProfileForm,
+                          AppointmentForm, MedicineCard, CartItem, ...
+  pages/                  Home, DoctorsPage, DoctorProfile, BookAppointment,
+                          Profile, Medicines, Cart, About, Contact, NotFound
+```
 
-## Getting started
+React ideas used: `useState`, `useEffect` (only for saving to localStorage, Modal
+keyboard handling and scroll-to-top), props, `.map()`, conditional rendering,
+controlled forms, React Router (`useParams`, `useSearchParams`) and Context API.
+
+## How to run
 
 ```bash
 npm install
-npm run dev
+npm run dev        # development
+npm run build      # production build (output in dist/)
+npm run preview    # serve the production build
 ```
 
-Then open the URL Vite prints (usually `http://localhost:5173`).
+No environment variables are needed. To deploy, upload the `dist/` folder to any
+static host (Netlify, Vercel, GitHub Pages). Because the app uses
+`BrowserRouter`, the host must redirect unknown paths to `index.html`.
 
-## Building for production
+## Demo limitations (please read)
 
-```bash
-npm run build
-npm run preview
-```
+- All doctors, patient records, prescriptions, medicines, prices and stock are
+  **made-up sample data**. Doctors are not real people or linked to a real hospital.
+- Profile, cart, orders and booked appointments are saved in `localStorage`.
+  This is **not secure** and not shared between devices. Do not enter real
+  health information. There is no login, so records are not separated by user.
+- Checkout is **simulated**: no payment, no shipping, no pharmacist or
+  prescription review.
+- Doctor photos are loaded from `randomuser.me` (stock portraits). If you are
+  offline, initials are shown instead.
+- Nothing here diagnoses or recommends treatment, medicines or doses.
+- A real product would need a protected backend, proper authentication and
+  authorization, secure storage, a privacy/security review, and a licensed
+  pharmacy with real prescription verification.
 
-## Next steps you could try
+## Manual test checklist
 
-- Split `data.js` into a real backend/API call (e.g. `fetch` in `useEffect`)
-- Add routing (`react-router-dom`) for separate pages per department
-- Persist appointment submissions (localStorage, or a backend + database)
-- Add authentication for a patient/doctor dashboard
+1. **Doctors** — every card has a photo (or initials). Click *View Profile*, then
+   *Book Appointment*: the department and doctor are pre-selected. Pick a date,
+   confirm.
+2. **Profile** — *My Details*: clear the email and save to see an error; fix it,
+   save, refresh: values remain. *Upcoming Appointments* shows the booking.
+3. **Records** — *Recent Check-up* shows the latest date and a trend table;
+   *Health Records* is newest first; *View Details* opens a popup (Esc closes it).
+4. **Medicines** — search "vitamin", filter a category, sort by price, press Reset.
+5. **Cart** — add items, use +/−, remove one, check the totals. Open `/cart` with
+   an empty cart: checkout is not available.
+6. **Checkout** — add *Amoxicillin Capsules*; try to place the order without
+   choosing a prescription option (blocked). Choose one, edit the address, place
+   the order: status is `Prescription Pending`.
+7. **Orders** — My Profile → *Medicine Orders* shows the order; refresh and it stays.
+8. Resize to phone width (about 375px) and check every page; visit `/nope` to see
+   the not-found page.
